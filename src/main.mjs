@@ -143,6 +143,15 @@ bot.on('new_chat_members', async msg => {
   }
 });
 
+/// Check if sent by admin
+/// Returns null if not in group
+async function checkByAdmin(msg) {
+  if((!!msg.sender_chat) && msg.chat.id === msg.sender_chat.id) return true;
+  const sender = await bot.getChatMember(msg.chat.id, msg.from.id);
+  if(!sender) return null;
+  return ['creator', 'administrator'].includes(sender.status);
+}
+
 bot.on('text', async msg => {
   const me = await meThunk;
   const parsed = tryParseCall(msg.text, me.username);
@@ -162,9 +171,9 @@ bot.on('text', async msg => {
       let result;
       let chat = null;
 
-      const sender = await bot.getChatMember(msg.chat.id, msg.from.id);
-      if(!sender) return;
-      if(['creator', 'administrator'].includes(sender.status)) {
+      const isAdmin = await checkByAdmin(msg);
+      if(isAdmin === null) return;
+      if(isAdmin) {
         try {
           chat = await bot.getChat(args.target);
         } catch(e) { /* Silently ignores */ }
